@@ -10,6 +10,27 @@
 <div class="container">
     <h3>Materiales para alquilar</h3>
 
+        <div class="row g-3 align-items-end mb-3">
+        <div class="col-md-4">
+            <label for="selectTipoMaterial" class="form-label">Tipo de material</label>
+            <select id="selectTipoMaterial" class="form-select" @bind="tipoMaterialSeleccionado">
+                <option value="">Todos</option>
+                @foreach (var tipo in tiposMaterial) {
+                    <option value="@tipo">@tipo</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label for="inputPrecioMaximo" class="form-label">Precio menor que (€)</label>
+            <input id="inputPrecioMaximo" type="number" min="0" step="0.5"
+                   class="form-control" @bind="precioMaximo" />
+        </div>
+        <div class="col-md-4">
+            <button id="searchMateriales" class="btn btn-primary" @onclick="SearchMateriales">Buscar</button>
+            <button id="clearFiltros" class="btn btn-outline-secondary" @onclick="ClearFiltros">Limpiar</button>
+        </div>
+    </div>
+
     @if (!string.IsNullOrEmpty(mensajeError)) {
         <div id="errorMessage" class="alert alert-danger">@mensajeError</div>
     }
@@ -49,19 +70,32 @@
 @code {
     private ICollection<MaterialForRentalDTO>? materiales;
     private string? mensajeError;
+    private List<string> tiposMaterial = new();
+    private string? tipoMaterialSeleccionado;
+    private double? precioMaximo;
 
     protected override async Task OnInitializedAsync() {
         await SearchMateriales();
+        // Los tipos del desplegable salen de la primera carga (sin filtros)
+        if (materiales != null)
+            tiposMaterial = materiales.Select(m => m.TipoMaterial).Distinct().OrderBy(t => t).ToList();
     }
 
     private async Task SearchMateriales() {
         mensajeError = null;
         try {
-            materiales = await apiService.GetMaterialForRentalAsync(null, null);
+            var tipo = string.IsNullOrEmpty(tipoMaterialSeleccionado) ? null : tipoMaterialSeleccionado;
+            materiales = await apiService.GetMaterialForRentalAsync(tipo, precioMaximo);
         }
         catch (ApiException ex) {
             materiales = new List<MaterialForRentalDTO>();
             mensajeError = "No se han podido cargar los materiales.";
         }
+    }
+
+    private async Task ClearFiltros() {
+        tipoMaterialSeleccionado = null;
+        precioMaximo = null;
+        await SearchMateriales();
     }
 }
