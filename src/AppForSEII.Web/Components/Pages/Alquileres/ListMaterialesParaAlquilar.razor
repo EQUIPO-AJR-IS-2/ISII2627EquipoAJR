@@ -9,4 +9,59 @@
 
 <div class="container">
     <h3>Materiales para alquilar</h3>
+
+    @if (!string.IsNullOrEmpty(mensajeError)) {
+        <div id="errorMessage" class="alert alert-danger">@mensajeError</div>
+    }
+
+    @if (materiales == null) {
+        <p><em>Cargando...</em></p>
+    }
+    else if (!materiales.Any()) {
+        <div id="noMateriales" class="alert alert-info">No hay materiales disponibles.</div>
+    }
+    else {
+        <table id="tableMateriales" class="table table-striped table-hover">
+            <thead>
+                <tr>
+                    <th>Nombre</th>
+                    <th>Tipo de material</th>
+                    <th>Deporte</th>
+                    <th>Precio</th>
+                    <th>Disponibles</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var m in materiales) {
+                    <tr>
+                        <td>@m.NombreMaterial</td>
+                        <td>@m.TipoMaterial</td>
+                        <td>@m.TipoDeporte</td>
+                        <td>@m.Precio.ToString("0.00") €</td>
+                        <td>@m.Cantidad</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
 </div>
+
+@code {
+    private ICollection<MaterialForRentalDTO>? materiales;
+    private string? mensajeError;
+
+    protected override async Task OnInitializedAsync() {
+        await SearchMateriales();
+    }
+
+    private async Task SearchMateriales() {
+        mensajeError = null;
+        try {
+            materiales = await apiService.GetMaterialForRentalAsync(null, null);
+        }
+        catch (ApiException ex) {
+            materiales = new List<MaterialForRentalDTO>();
+            mensajeError = "No se han podido cargar los materiales.";
+        }
+    }
+}
