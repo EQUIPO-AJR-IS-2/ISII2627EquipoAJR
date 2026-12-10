@@ -1,0 +1,41 @@
+@page "/alquileres/detallealquiler"
+@using AppForSEII.Web.API
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
+@inject AppForSEIIAPIClient apiService
+
+<PageTitle>Detalle del alquiler</PageTitle>
+
+<div class="container">
+    <h3>Detalle del alquiler</h3>
+
+    @if (!string.IsNullOrEmpty(mensajeError)) {
+        <div id="errorMessage" class="alert alert-danger">@mensajeError</div>
+    }
+    else if (alquiler == null) {
+        <p><em>Cargando...</em></p>
+    }
+    else {
+        <p>Alquiler nº @alquiler.IdAlquiler de @alquiler.Nombre @alquiler.Apellidos</p>
+    }
+</div>
+
+@code {
+    [SupplyParameterFromQuery]
+    public int IdAlquiler { get; set; }
+
+    private AlquilerDetailDTO? alquiler;
+    private string? mensajeError;
+
+    protected override async Task OnInitializedAsync() {
+        try {
+            alquiler = await apiService.GetAlquilerAsync(IdAlquiler);
+        }
+        catch (ApiException) {
+            mensajeError = $"No se ha encontrado el alquiler {IdAlquiler}.";
+        }
+        catch (HttpRequestException) {
+            mensajeError = "No se puede conectar con el servidor. Inténtalo más tarde.";
+        }
+    }
+}
