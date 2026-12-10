@@ -4,6 +4,8 @@
 @attribute [Authorize]
 @inject AppForSEIIAPIClient apiService
 @inject AlquilerStateContainer alquilerState
+@inject NavigationManager navigation
+@implements IDisposable
 
 <PageTitle>Alquilar material</PageTitle>
 
@@ -40,6 +42,11 @@
         <button type="button" class="btn-close" @onclick="() => mensajeAviso = null"></button>
         </div>
     }
+
+    <div class="row">
+        <div class="col-md-8">
+
+        
 
     @if (materiales == null) {
         <p><em>Cargando...</em></p>
@@ -87,6 +94,37 @@
             </tbody>
         </table>
     }
+            </div>
+
+    <div class="col-md-4">
+            <div class="card">
+                <div class="card-header">
+                    Carrito <span class="badge bg-primary">@alquilerState.Alquiler.MaterialesAlquilados.Count</span>
+                </div>
+                <ul class="list-group list-group-flush" id="carrito">
+                    @if (alquilerState.CarritoVacio) {
+                        <li class="list-group-item text-muted">No has seleccionado ningún material.</li>
+                    }
+                    @foreach (var item in alquilerState.Alquiler.MaterialesAlquilados.ToList()) {
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <span>@item.NombreMaterial <small class="text-muted">(@item.Precio.ToString("0.00") €)</small></span>
+                            <button id="removeMaterial_@item.IdMaterial" class="btn btn-sm btn-outline-danger"
+                                    @onclick="() => alquilerState.RemoveAlquilerItem(item)">
+                                Quitar
+                            </button>
+                        </li>
+                    }
+                </ul>
+                <div class="card-body">
+                    <p class="fw-bold" id="totalPrice">Total: @alquilerState.TotalPrice.ToString("0.00") €</p>
+                    <button id="realizarAlquiler" class="btn btn-primary w-100"
+                            disabled="@alquilerState.CarritoVacio"
+                            @onclick="RealizarAlquiler">
+                        Realizar alquiler
+                    </button>
+                </div>
+            </div>        </div>
+    </div>
 </div>
 
 @code {
@@ -98,6 +136,7 @@
     private double? precioMaximo;
 
     protected override async Task OnInitializedAsync() {
+        alquilerState.OnChange += StateHasChanged;
         await SearchMateriales();
         // Los tipos del desplegable salen de la primera carga (sin filtros)
         if (materiales != null)
@@ -131,4 +170,11 @@
         }
         alquilerState.AddMaterialToAlquiler(material);
     }
+
+    private void RealizarAlquiler() {
+        if (!alquilerState.CarritoVacio)
+            navigation.NavigateTo("/alquileres/crearalquiler");
+    }
+
+    public void Dispose() => alquilerState.OnChange -= StateHasChanged;
 }
