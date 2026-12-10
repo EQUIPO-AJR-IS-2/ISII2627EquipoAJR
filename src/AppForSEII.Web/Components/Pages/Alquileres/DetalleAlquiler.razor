@@ -15,8 +15,79 @@
     else if (alquiler == null) {
         <p><em>Cargando...</em></p>
     }
-    else {
-        <p>Alquiler nº @alquiler.IdAlquiler de @alquiler.Nombre @alquiler.Apellidos</p>
+        else {
+        <div class="row">
+            @* ===== Datos del cliente ===== *@
+            <div class="col-md-6">
+                <div class="card mb-3">
+                    <div class="card-header">Datos del cliente</div>
+                    <div class="card-body">
+                        <dl class="row mb-0">
+                            <dt class="col-sm-4">Nombre</dt>
+                            <dd class="col-sm-8" id="nombre">@alquiler.Nombre</dd>
+
+                            <dt class="col-sm-4">Apellidos</dt>
+                            <dd class="col-sm-8" id="apellidos">@alquiler.Apellidos</dd>
+
+                            <dt class="col-sm-4">DNI</dt>
+                            <dd class="col-sm-8" id="dni">@alquiler.Dni</dd>
+
+                            <dt class="col-sm-4">Teléfono</dt>
+                            <dd class="col-sm-8" id="telefono">@alquiler.NumeroTelefono</dd>
+                        </dl>
+                    </div>
+                </div>
+            </div>
+
+            @* ===== Datos del alquiler ===== *@
+            <div class="col-md-6">
+                <div class="card mb-3">
+                    <div class="card-header">Datos del alquiler</div>
+                    <div class="card-body">
+                        <dl class="row mb-0">
+                            <dt class="col-sm-4">Nº alquiler</dt>
+                            <dd class="col-sm-8" id="idAlquiler">@alquiler.IdAlquiler</dd>
+
+                            <dt class="col-sm-4">Fecha</dt>
+                            <dd class="col-sm-8" id="fechaAlquiler">@alquiler.FechaAlquiler.ToString("dd/MM/yyyy")</dd>
+
+                            <dt class="col-sm-4">Método de pago</dt>
+                            <dd class="col-sm-8" id="metodoPago">@alquiler.MetodoPago</dd>
+
+                            <dt class="col-sm-4">Precio total</dt>
+                            <dd class="col-sm-8 fw-bold" id="precioTotal">@alquiler.PrecioTotal.ToString("0.00") €</dd>
+                        </dl>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        @* ===== Materiales alquilados ===== *@
+        <h4>Materiales alquilados</h4>
+        <table id="tableMaterialesAlquilados" class="table table-striped">
+            <thead>
+                <tr>
+                    <th>Nombre</th>
+                    <th>Tipo de material</th>
+                    <th>Deporte</th>
+                    <th>Cantidad</th>
+                    <th>Precio</th>
+                    <th>Descripción</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in alquiler.MaterialesAlquilados) {
+                    <tr>
+                        <td>@item.NombreMaterial</td>
+                        <td>@item.TipoMaterial</td>
+                        <td>@item.TipoDeporte</td>
+                        <td>@item.Cantidad</td>
+                        <td>@item.Precio.ToString("0.00") €</td>
+                        <td>@item.Descripcion</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
     }
 </div>
 
