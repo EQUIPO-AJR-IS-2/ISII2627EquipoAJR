@@ -34,6 +34,12 @@
     @if (!string.IsNullOrEmpty(mensajeError)) {
         <div id="errorMessage" class="alert alert-danger">@mensajeError</div>
     }
+    @if (!string.IsNullOrEmpty(mensajeAviso)) {
+        <div id="warningMessage" class="alert alert-warning alert-dismissible">
+        @mensajeAviso
+        <button type="button" class="btn-close" @onclick="() => mensajeAviso = null"></button>
+        </div>
+    }
 
     @if (materiales == null) {
         <p><em>Cargando...</em></p>
@@ -50,16 +56,32 @@
                     <th>Deporte</th>
                     <th>Precio</th>
                     <th>Disponibles</th>
+                    <th></th>
                 </tr>
             </thead>
             <tbody>
-                @foreach (var m in materiales) {
+                                @foreach (var m in materiales) {
+                    var enCarrito = alquilerState.Alquiler.MaterialesAlquilados.Any(ai => ai.IdMaterial == m.IdMaterial);
                     <tr>
                         <td>@m.NombreMaterial</td>
                         <td>@m.TipoMaterial</td>
                         <td>@m.TipoDeporte</td>
                         <td>@m.Precio.ToString("0.00") €</td>
-                        <td>@m.Cantidad</td>
+                        <td>
+                            @if (m.Cantidad > 0) {
+                                @m.Cantidad
+                            }
+                            else {
+                                <span class="badge bg-secondary">No disponible</span>
+                            }
+                        </td>
+                        <td>
+                            <button id="addMaterial_@m.IdMaterial" class="btn btn-sm btn-success"
+                                    disabled="@enCarrito"
+                                    @onclick="() => AddMaterial(m)">
+                                @(enCarrito ? "Añadido" : "Añadir")
+                            </button>
+                        </td>
                     </tr>
                 }
             </tbody>
@@ -70,6 +92,7 @@
 @code {
     private ICollection<MaterialForRentalDTO>? materiales;
     private string? mensajeError;
+    private string? mensajeAviso;
     private List<string> tiposMaterial = new();
     private string? tipoMaterialSeleccionado;
     private double? precioMaximo;
@@ -97,5 +120,15 @@
         tipoMaterialSeleccionado = null;
         precioMaximo = null;
         await SearchMateriales();
+    }
+
+        private void AddMaterial(MaterialForRentalDTO material) {
+        mensajeAviso = null;
+        // AF1: el material no está disponible
+        if (material.Cantidad <= 0) {
+            mensajeAviso = $"El material \"{material.NombreMaterial}\" no está disponible en este momento.";
+            return;
+        }
+        alquilerState.AddMaterialToAlquiler(material);
     }
 }
