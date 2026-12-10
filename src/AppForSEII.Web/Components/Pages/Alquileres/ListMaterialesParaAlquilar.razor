@@ -1,0 +1,12 @@
+@page "/alquileres/listmaterialesparaalquilar"
+@using AppForSEII.Web.API
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
+@inject AppForSEIIAPIClient apiService
+@inject AlquilerStateContainer alquilerState
+
+<PageTitle>Alquilar material</PageTitle>
+
+<div class="container">
+    <h3>Materiales para alquilar</h3>
+</div>
