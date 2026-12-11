@@ -1,0 +1,181 @@
+@page "/alquileres/listmaterialesparaalquilar"
+@using AppForSEII.Web.API
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
+@inject AppForSEIIAPIClient apiService
+@inject AlquilerStateContainer alquilerState
+@inject NavigationManager navigation
+@implements IDisposable
+
+<PageTitle>Alquilar material</PageTitle>
+
+<div class="container">
+    <h3>Materiales para alquilar</h3>
+
+        <div class="row g-3 align-items-end mb-3">
+        <div class="col-md-4">
+            <label for="selectTipoMaterial" class="form-label">Tipo de material</label>
+            <select id="selectTipoMaterial" class="form-select" @bind="tipoMaterialSeleccionado">
+                <option value="">Todos</option>
+                @foreach (var tipo in tiposMaterial) {
+                    <option value="@tipo">@tipo</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label for="inputPrecioMaximo" class="form-label">Precio menor que (€)</label>
+            <input id="inputPrecioMaximo" type="number" min="0" step="0.5"
+                   class="form-control" @bind="precioMaximo" />
+        </div>
+        <div class="col-md-4">
+            <button id="searchMateriales" class="btn btn-primary" @onclick="SearchMateriales">Buscar</button>
+            <button id="clearFiltros" class="btn btn-outline-secondary" @onclick="ClearFiltros">Limpiar</button>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(mensajeError)) {
+        <div id="errorMessage" class="alert alert-danger">@mensajeError</div>
+    }
+    @if (!string.IsNullOrEmpty(mensajeAviso)) {
+        <div id="warningMessage" class="alert alert-warning alert-dismissible">
+        @mensajeAviso
+        <button type="button" class="btn-close" @onclick="() => mensajeAviso = null"></button>
+        </div>
+    }
+
+    <div class="row">
+        <div class="col-md-8">
+
+        
+
+    @if (materiales == null) {
+        <p><em>Cargando...</em></p>
+    }
+    else if (!materiales.Any()) {
+        <div id="noMateriales" class="alert alert-info">No hay materiales disponibles.</div>
+    }
+    else {
+        <table id="tableMateriales" class="table table-striped table-hover">
+            <thead>
+                <tr>
+                    <th>Nombre</th>
+                    <th>Tipo de material</th>
+                    <th>Deporte</th>
+                    <th>Precio</th>
+                    <th>Disponibles</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                                @foreach (var m in materiales) {
+                    var enCarrito = alquilerState.Alquiler.MaterialesAlquilados.Any(ai => ai.IdMaterial == m.IdMaterial);
+                    <tr>
+                        <td>@m.NombreMaterial</td>
+                        <td>@m.TipoMaterial</td>
+                        <td>@m.TipoDeporte</td>
+                        <td>@m.Precio.ToString("0.00") €</td>
+                        <td>
+                            @if (m.Cantidad > 0) {
+                                @m.Cantidad
+                            }
+                            else {
+                                <span class="badge bg-secondary">No disponible</span>
+                            }
+                        </td>
+                        <td>
+                            <button id="addMaterial_@m.IdMaterial" class="btn btn-sm btn-success"
+                                    disabled="@enCarrito"
+                                    @onclick="() => AddMaterial(m)">
+                                @(enCarrito ? "Añadido" : "Añadir")
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    } 
+            </div>
+
+    <div class="col-md-4">
+            <div class="card">
+                <div class="card-header">
+                    Carrito <span class="badge bg-primary">@alquilerState.Alquiler.MaterialesAlquilados.Count</span>
+                </div>
+                <ul class="list-group list-group-flush" id="carrito">
+                    @if (alquilerState.CarritoVacio) {
+                        <li class="list-group-item text-muted">No has seleccionado ningún material.</li>
+                    }
+                    @foreach (var item in alquilerState.Alquiler.MaterialesAlquilados.ToList()) {
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <span>@item.NombreMaterial <small class="text-muted">(@item.Precio.ToString("0.00") €)</small></span>
+                            <button id="removeMaterial_@item.IdMaterial" class="btn btn-sm btn-outline-danger"
+                                    @onclick="() => alquilerState.RemoveAlquilerItem(item)">
+                                Quitar
+                            </button>
+                        </li>
+                    }
+                </ul>
+                <div class="card-body">
+                    <p class="fw-bold" id="totalPrice">Total: @alquilerState.TotalPrice.ToString("0.00") €</p>
+                    <button id="realizarAlquiler" class="btn btn-primary w-100"
+                            disabled="@alquilerState.CarritoVacio"
+                            @onclick="RealizarAlquiler">
+                        Realizar alquiler
+                    </button>
+                </div>
+            </div>        </div>
+    </div>
+</div>
+
+@code {
+    private ICollection<MaterialForRentalDTO>? materiales;
+    private string? mensajeError;
+    private string? mensajeAviso;
+    private List<string> tiposMaterial = new();
+    private string? tipoMaterialSeleccionado;
+    private double? precioMaximo;
+
+    protected override async Task OnInitializedAsync() {
+        alquilerState.OnChange += StateHasChanged; //Para que se actualice el carrito cuando se añaden/quitan materiales
+        await SearchMateriales();
+        //Los tipos del desplegable salen de la primera carga (sin filtros)
+        if (materiales != null)
+            tiposMaterial = materiales.Select(m => m.TipoMaterial).Distinct().OrderBy(t => t).ToList();
+    }
+
+    private async Task SearchMateriales() {
+        mensajeError = null;
+        try {
+            //Si no hay tipo seleccionado, se pasa null para que la API devuelva todos los tipos
+            var tipo = string.IsNullOrEmpty(tipoMaterialSeleccionado) ? null : tipoMaterialSeleccionado;
+            materiales = await apiService.GetMaterialForRentalAsync(tipo, precioMaximo);
+        }
+        catch (ApiException ex) {
+            materiales = new List<MaterialForRentalDTO>();
+            mensajeError = "No se han podido cargar los materiales.";
+        }
+    }
+
+    private async Task ClearFiltros() { //Limpiar filtros y recargar materiales
+        tipoMaterialSeleccionado = null;
+        precioMaximo = null;
+        await SearchMateriales();
+    }
+
+        private void AddMaterial(MaterialForRentalDTO material) {
+        mensajeAviso = null;
+        //El material no está disponible, pero el botón de añadir está deshabilitado, así que esto no debería pasar nunca.
+        if (material.Cantidad <= 0) {
+            mensajeAviso = $"El material \"{material.NombreMaterial}\" no está disponible en este momento.";
+            return;
+        }
+        alquilerState.AddMaterialToAlquiler(material);
+    }
+
+    private void RealizarAlquiler() { //Termina y te lleva a la página de crear alquiler si el carrito no está vacío
+        if (!alquilerState.CarritoVacio) 
+            navigation.NavigateTo("/alquileres/crearalquiler");
+    }
+
+    public void Dispose() => alquilerState.OnChange -= StateHasChanged;
+}
