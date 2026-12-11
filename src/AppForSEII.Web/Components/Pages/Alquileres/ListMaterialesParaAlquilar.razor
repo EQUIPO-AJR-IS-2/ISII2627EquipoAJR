@@ -93,7 +93,7 @@
                 }
             </tbody>
         </table>
-    }
+    } 
             </div>
 
     <div class="col-md-4">
@@ -136,9 +136,9 @@
     private double? precioMaximo;
 
     protected override async Task OnInitializedAsync() {
-        alquilerState.OnChange += StateHasChanged;
+        alquilerState.OnChange += StateHasChanged; //Para que se actualice el carrito cuando se añaden/quitan materiales
         await SearchMateriales();
-        // Los tipos del desplegable salen de la primera carga (sin filtros)
+        //Los tipos del desplegable salen de la primera carga (sin filtros)
         if (materiales != null)
             tiposMaterial = materiales.Select(m => m.TipoMaterial).Distinct().OrderBy(t => t).ToList();
     }
@@ -146,6 +146,7 @@
     private async Task SearchMateriales() {
         mensajeError = null;
         try {
+            //Si no hay tipo seleccionado, se pasa null para que la API devuelva todos los tipos
             var tipo = string.IsNullOrEmpty(tipoMaterialSeleccionado) ? null : tipoMaterialSeleccionado;
             materiales = await apiService.GetMaterialForRentalAsync(tipo, precioMaximo);
         }
@@ -155,7 +156,7 @@
         }
     }
 
-    private async Task ClearFiltros() {
+    private async Task ClearFiltros() { //Limpiar filtros y recargar materiales
         tipoMaterialSeleccionado = null;
         precioMaximo = null;
         await SearchMateriales();
@@ -163,7 +164,7 @@
 
         private void AddMaterial(MaterialForRentalDTO material) {
         mensajeAviso = null;
-        // AF1: el material no está disponible
+        //El material no está disponible, pero el botón de añadir está deshabilitado, así que esto no debería pasar nunca.
         if (material.Cantidad <= 0) {
             mensajeAviso = $"El material \"{material.NombreMaterial}\" no está disponible en este momento.";
             return;
@@ -171,8 +172,8 @@
         alquilerState.AddMaterialToAlquiler(material);
     }
 
-    private void RealizarAlquiler() {
-        if (!alquilerState.CarritoVacio)
+    private void RealizarAlquiler() { //Termina y te lleva a la página de crear alquiler si el carrito no está vacío
+        if (!alquilerState.CarritoVacio) 
             navigation.NavigateTo("/alquileres/crearalquiler");
     }
 
