@@ -156,10 +156,31 @@
         // Vuelve al formulario (paso 5) para que corrija la fecha
     }
 
-    private async Task CerrarDialogoConfirmar(bool confirmado) {
+        private async Task CerrarDialogoConfirmar(bool confirmado) {
         dialogoConfirmarAbierto = false;
-        if (confirmado) {
-            // Paso 6: aquí irá el POST a la API
+        if (!confirmado)
+            return;
+
+        try {
+            //Se envia el alquiler a la API
+            var alquilerCreado = await apiService.CreateAlquilerAsync(alquiler);
+
+            //Con el alquiler terminado, vaciamos el carrito para el siguiente
+            alquilerState.AlquilerProcessed();
+
+            //Mostramos el detalle del alquiler recién creado
+            navigation.NavigateTo($"/alquileres/detallealquiler?IdAlquiler={alquilerCreado.IdAlquiler}");
+        }
+        catch (ApiException<ValidationProblemDetails> ex) {
+            //400 Bad Request, la API ha rechazado los datos
+            mensajeError = string.Join(" ", ex.Result.Errors.Values.SelectMany(errores => errores));
+        }
+        catch (ApiException) {
+            //Cualquier otro error de la API
+            mensajeError = "Ha habido un error al procesar tu alquiler. Inténtalo de nuevo más tarde.";
+        }
+        catch (HttpRequestException) {
+            mensajeError = "No se puede conectar con el servidor. Inténtalo más tarde.";
         }
     }
 
