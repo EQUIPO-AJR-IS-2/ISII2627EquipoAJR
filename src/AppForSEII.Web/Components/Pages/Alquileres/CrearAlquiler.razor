@@ -50,8 +50,8 @@
                             <td>@item.TipoDeporte</td>
                             <td>@item.Precio.ToString("0.00") €</td>
                             <td>
-                                <InputNumber id="@($"cantidad_{item.IdMaterial}")" class="form-control form-control-sm"
-                                             min="1" @bind-Value="item.Cantidad" />
+                                        <InputNumber id="@($"cantidad_{item.IdMaterial}")" class="form-control form-control-sm"
+                                             @bind-Value="item.Cantidad" />
                             </td>
                             <td>@Convert.ToDecimal(item.Precio * item.Cantidad).ToString("0.00") €</td>
                             <td>
@@ -71,7 +71,6 @@
             </table>
 
             <p class="fw-bold fs-5" id="totalPrice">Total: @alquilerState.TotalPrice.ToString("0.00") €</p>
-            <p>Usuario: @alquiler.UserName</p>
 
             <div class="row g-3 mb-3">
                 <div class="col-md-4">
@@ -89,6 +88,7 @@
             </div>
 
             <button type="submit" id="finalizarAlquiler" class="btn btn-primary">Finalizar alquiler</button>
+            <button type="button" id="modificarMateriales" class="btn btn-outline-primary"@onclick="ModificarMateriales">Modificar materiales</button>
         </EditForm>
 
         @*AF2: ventana emergente si la fecha es anterior a hoy*@
