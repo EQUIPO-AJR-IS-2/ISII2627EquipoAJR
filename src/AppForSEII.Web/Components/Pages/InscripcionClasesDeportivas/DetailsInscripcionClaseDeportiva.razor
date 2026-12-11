@@ -1,0 +1,124 @@
+@page "/clases-deportivas/details"
+@using AppForSEII.Web.API
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
+@inject AppForSEIIAPIClient ApiService
+@inject AuthenticationStateProvider Autenticacion
+
+<PageTitle>Detalle de la inscripción</PageTitle>
+
+<h1>Detalle de la inscripción</h1>
+
+@if (error is not null)
+{
+    <p id="error-detalle" class="alert alert-warning" role="alert">@error</p>
+}
+else if (inscripcion is null)
+{
+    <p>Cargando inscripción…</p>
+}
+else
+{
+    <h2 class="h4">Inscripción @inscripcion.Id</h2>
+
+    <dl id="datos-inscripcion" class="row">
+        <dt class="col-sm-3">Nombre y apellidos</dt>
+        <dd class="col-sm-9">@inscripcion.Nombre @inscripcion.Apellidos</dd>
+
+        <dt class="col-sm-3">DNI</dt>
+        <dd class="col-sm-9">@inscripcion.Dni</dd>
+
+        <dt class="col-sm-3">Correo electrónico</dt>
+        <dd class="col-sm-9">@inscripcion.Email</dd>
+
+        <dt class="col-sm-3">Teléfono</dt>
+        <dd class="col-sm-9">@inscripcion.NumeroTelefono</dd>
+
+        <dt class="col-sm-3">Fecha de inscripción</dt>
+        <dd class="col-sm-9">@inscripcion.FechaInscripcion.ToString("dd/MM/yyyy HH:mm")</dd>
+
+        <dt class="col-sm-3">Método de pago</dt>
+        <dd class="col-sm-9" id="metodo-pago">@inscripcion.MetodoPago</dd>
+
+        <dt class="col-sm-3">Precio total</dt>
+        <dd class="col-sm-9" id="precio-total">@inscripcion.PrecioTotal.ToString("0.00") €</dd>
+    </dl>
+
+    <h2 class="h4">Clases inscritas</h2>
+
+    <div class="table-responsive">
+        <table id="tabla-clases-inscritas" class="table table-hover">
+            <thead>
+                <tr>
+                    <th>Descripción</th>
+                    <th>Deporte</th>
+                    <th>Fecha y hora</th>
+                    <th>Plazas reservadas</th>
+                    <th>Precio</th>
+                    <th>Observaciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var clase in inscripcion.ClasesInscritas)
+                {
+                    <tr>
+                        <td>@clase.Descripcion</td>
+                        <td>@clase.TipoDeporte</td>
+                        <td>@clase.FechaHora.ToString("dd/MM/yyyy HH:mm")</td>
+                        <td>@clase.PlazasReservadas</td>
+                        <td>@clase.Precio.ToString("0.00") €</td>
+                        <td>@(string.IsNullOrWhiteSpace(clase.Observaciones) ? "—" : clase.Observaciones)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<a class="btn btn-outline-secondary" href="/clases-deportivas/select">
+    Volver a clases deportivas
+</a>
+
+@code {
+    [SupplyParameterFromQuery(Name = "id")]
+    public int? Id { get; set; }
+
+    private InscripcionClaseDeportivaDetailDTO? inscripcion;
+    private string? error;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        inscripcion = null;
+        error = null;
+
+        if (Id is not int id || id <= 0)
+        {
+            error = "Indica un identificador de inscripción válido.";
+            return;
+        }
+
+        try
+        {
+            var detalle = await ApiService.GetDetailsInscripcionClaseDeportivaAsync(id);
+            var estado = await Autenticacion.GetAuthenticationStateAsync();
+            var correoCliente = estado.User.Identity?.Name;
+
+            if (string.IsNullOrEmpty(correoCliente) ||
+                !string.Equals(detalle.Email, correoCliente, StringComparison.OrdinalIgnoreCase))
+            {
+                error = "No se encontró la inscripción.";
+                return;
+            }
+
+            inscripcion = detalle;
+        }
+        catch (ApiException ex) when (ex.StatusCode == 404)
+        {
+            error = "No se encontró la inscripción.";
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException)
+        {
+            error = "No se ha podido cargar el detalle de la inscripción.";
+        }
+    }
+}
