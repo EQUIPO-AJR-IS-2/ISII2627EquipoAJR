@@ -9,7 +9,6 @@ using AppForSEII.Web.API;
 using AppForSEII.Web;
 
 
-
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
@@ -81,6 +80,7 @@ builder.Services.AddScoped<AppForSEIIAPIClient>(sp =>new AppForSEIIAPIClient(URI
 
 //Servicio en memoria que mantiene el carrito de Alquilar material entre páginas
 builder.Services.AddScoped<AlquilerStateContainer>();
+builder.Services.AddScoped<InscripcionClaseDeportivaStateContainer>();
 
 var app = builder.Build();
 
