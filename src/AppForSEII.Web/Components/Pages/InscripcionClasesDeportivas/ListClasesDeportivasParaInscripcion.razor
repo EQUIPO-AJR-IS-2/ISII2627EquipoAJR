@@ -1,0 +1,176 @@
+@page "/clases-deportivas/select"
+@using AppForSEII.Web
+@using AppForSEII.Web.API
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
+@inject AppForSEIIAPIClient ApiService
+@inject InscripcionClaseDeportivaStateContainer Carrito
+@inject NavigationManager Navegacion
+
+<h1>Seleccionar clases deportivas</h1>
+
+<div class="row g-3 align-items-end mb-3">
+    <div class="col-md-3">
+        <label for="deporte" class="form-label">Deporte</label>
+        <input id="deporte" class="form-control" @bind="deporte" />
+    </div>
+
+    <div class="col-md-3">
+        <label for="monitor" class="form-label">Monitor</label>
+        <input id="monitor" class="form-control" @bind="monitor" />
+    </div>
+
+    <div class="col-md-3">
+        <label for="fecha" class="form-label">Fecha</label>
+        <input id="fecha" type="date" class="form-control" @bind="fecha" />
+    </div>
+
+    <div class="col-auto">
+        <button id="buscar" type="button" class="btn btn-primary"
+                @onclick="BuscarClases">
+            Buscar
+        </button>
+    </div>
+</div>
+
+@if (error is not null)
+{
+    <p class="alert alert-danger" role="alert">@error</p>
+}
+else if (clases is null)
+{
+    <p>Cargando clases deportivas…</p>
+}
+else if (clases.Count == 0)
+{
+    <p id="sin-resultados">No hay clases deportivas disponibles con los filtros seleccionados.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table id="tabla-clases-deportivas" class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Descripción</th>
+                    <th>Deporte</th>
+                    <th>Monitor</th>
+                    <th>Nivel</th>
+                    <th>Fecha y hora</th>
+                    <th>Lugar</th>
+                    <th>Plazas disponibles</th>
+                    <th>Precio unitario</th>
+                    <th>Reservar plazas</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var clase in clases)
+                {
+                    <tr @key="clase.Id">
+                        <td>@clase.Descripcion</td>
+                        <td>@clase.TipoDeporte</td>
+                        <td>@clase.Monitor</td>
+                        <td>@clase.Nivel</td>
+                        <td>@clase.FechaHora.ToString("dd/MM/yyyy HH:mm")</td>
+                        <td>@(clase.Lugar ?? "—")</td>
+                        <td>@clase.PlazasDisponibles</td>
+                        <td>@clase.PrecioUnitario.ToString("0.00") €</td>
+                        <td>
+                            @if (Carrito.Inscripcion.ClasesInscritas.Any(
+                                item => item.ClaseDeportivaId == clase.Id))
+                            {
+                                <span>Añadida al carrito</span>
+                            }
+                            else
+                            {
+                                <select id="@($"plazas-{clase.Id}")"
+                                        class="form-select form-select-sm mb-1"
+                                        aria-label="@($"Plazas para {clase.Descripcion}")"
+                                        @bind="plazasPorClase[clase.Id]">
+                                    @for (int plazas = 1; plazas <= Math.Min(3, clase.PlazasDisponibles); plazas++)
+                                    {
+                                        <option value="@plazas">@plazas</option>
+                                    }
+                                </select>
+
+                                <button id="@($"anadir-{clase.Id}")"
+                                        type="button"
+                                        class="btn btn-sm btn-outline-primary"
+                                        @onclick="() => Carrito.AgregarClase(clase, plazasPorClase[clase.Id])">
+                                    Añadir
+                                </button>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<h2 class="h4 mt-4">Carrito de inscripciones</h2>
+
+@if (Carrito.Inscripcion.ClasesInscritas.Count == 0)
+{
+    <p>Selecciona al menos una clase.</p>
+}
+else
+{
+    <ul>
+        @foreach (var item in Carrito.Inscripcion.ClasesInscritas)
+        {
+            <li>
+                @item.Descripcion · @item.PlazasReservadas plaza(s) ·
+                @item.Precio.ToString("0.00") €
+            </li>
+        }
+    </ul>
+}
+
+<p><strong>Total</strong> <span id="total-carrito">@Carrito.PrecioTotal.ToString("0.00") €</span></p>
+
+<button id="inscribirse" type="button" class="btn btn-primary"
+        disabled="@(Carrito.Inscripcion.ClasesInscritas.Count == 0)"
+        @onclick="IrAConfirmacion">
+    Inscribirse
+</button>
+
+@code {
+    private ICollection<ClaseDeportivaDTO>? clases;
+    private readonly Dictionary<int, int> plazasPorClase = new();
+
+    private string? error;
+    private string? deporte;
+    private string? monitor;
+    private DateTime? fecha;
+
+    protected override Task OnInitializedAsync() => BuscarClases();
+
+    private async Task BuscarClases()
+    {
+        error = null;
+
+        var filtroDeporte = string.IsNullOrWhiteSpace(deporte) ? null : deporte.Trim();
+        var filtroMonitor = string.IsNullOrWhiteSpace(monitor) ? null : monitor.Trim();
+        DateTimeOffset? filtroFecha = fecha;
+
+        try
+        {
+            clases = await ApiService.GetClasesDeportivasAsync(
+                filtroDeporte!, filtroMonitor!, filtroFecha);
+
+            foreach (var clase in clases)
+            {
+                plazasPorClase.TryAdd(clase.Id, 1);
+            }
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException)
+        {
+            error = "No se han podido cargar las clases deportivas.";
+        }
+    }
+
+    private void IrAConfirmacion()
+    {
+        Navegacion.NavigateTo("/clases-deportivas/create");
+    }
+}
