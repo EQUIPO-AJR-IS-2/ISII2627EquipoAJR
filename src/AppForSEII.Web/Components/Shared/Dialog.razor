@@ -1,0 +1,60 @@
+//Este componente es un diálogo modal que se puede usar para mostrar mensajes al usuario y obtener su respuesta. Se puede usar para mostrar mensajes de confirmación, advertencia o información. 
+//El componente tiene tres parámetros: Caption, Message y Type. Caption es el título del diálogo, Message es el mensaje que se muestra al usuario y Type es el tipo de diálogo que se muestra. 
+//El tipo de diálogo puede ser Okay (solo un botón OK) o SaveNot (dos botones Sí y No). El componente también tiene un evento OnClose que se dispara cuando el usuario cierra el diálogo. El evento OnClose devuelve un valor booleano que indica si el usuario hizo clic en OK/Sí (true) o No/cerrar (false).
+
+//Esto esta practicamente igual en AppForMovies a excepción de un par de cambios
+//Yo lo uso dos veces para confirmar el alquiler que aparece con un Sí/No.
+//Y para el caso en el que la fecha del alquiler sea anterior a hoy que aparece con un OK y un mensaje de error.
+<div class="modal fade show" id="dialog" style="display:block; background-color: rgba(10,10,10,.8);"
+     aria-modal="true" role="dialog">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title">@Caption</h4>
+                <button type="button" class="btn-close" aria-label="Cerrar" @onclick="Cancel"></button>
+            </div>
+            <div class="modal-body">
+                <p id="dialogMessage">@Message</p>
+            </div>
+            <div class="modal-footer">
+                @switch (Type) {
+                    case Category.Okay:
+                        <button type="button" class="btn btn-primary" @onclick="Ok" id="Button_DialogOK">
+                            OK
+                        </button>
+                        break;
+                    case Category.SaveNot:
+                        <button type="button" class="btn btn-primary" @onclick="Ok" id="Button_DialogOK">
+                            Sí
+                        </button>
+                        <button type="button" class="btn btn-warning" @onclick="Cancel" id="Button_DialogCancel">
+                            No
+                        </button>
+                        break;
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    // Título de la ventana
+    [Parameter] public string Caption { get; set; } = "";
+
+    // Mensaje que se muestra al usuario
+    [Parameter] public string Message { get; set; } = "";
+
+    // Avisa a la página que usa el diálogo: true = OK/Sí, false = No/cerrar
+    [Parameter] public EventCallback<bool> OnClose { get; set; }
+
+    // Qué botones se muestran
+    [Parameter] public Category Type { get; set; }
+
+    private Task Cancel() => OnClose.InvokeAsync(false);
+    private Task Ok() => OnClose.InvokeAsync(true);
+
+    public enum Category {
+        Okay,
+        SaveNot
+    }
+}

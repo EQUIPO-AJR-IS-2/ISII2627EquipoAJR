@@ -6,6 +6,7 @@
 @inject AlquilerStateContainer alquilerState
 @inject NavigationManager navigation
 @implements IDisposable
+@using AppForSEII.Web.Components.Shared
 
 <PageTitle>Realizar alquiler</PageTitle>
 
@@ -18,7 +19,7 @@
             <a href="/alquileres/listmaterialesparaalquilar" class="alert-link">Selecciona materiales</a>
         </div>
     }
-            else {
+    else {
         <EditForm Model="alquiler" OnValidSubmit="FinalizarAlquiler">
                         <DataAnnotationsValidator />
             <ValidationSummary class="alert alert-danger" />
@@ -89,6 +90,22 @@
 
             <button type="submit" id="finalizarAlquiler" class="btn btn-primary">Finalizar alquiler</button>
         </EditForm>
+
+        @*AF2: ventana emergente si la fecha es anterior a hoy*@
+        @if (dialogoFechaAbierto) {
+            <Dialog Caption="Fecha no válida"
+                    Message="La fecha del alquiler no puede ser anterior a la fecha actual."
+                    Type="Dialog.Category.Okay"
+                    OnClose="CerrarDialogoFecha" />
+        }
+
+        @*Confirmación antes de enviar*@
+        @if (dialogoConfirmarAbierto) {
+            <Dialog Caption="Realizar alquiler"
+                    Message="¿Quieres realizar el alquiler de los materiales seleccionados?"
+                    Type="Dialog.Category.SaveNot"
+                    OnClose="CerrarDialogoConfirmar" />
+        }
     }
 </div>
 
@@ -112,7 +129,38 @@
         }
     }
 
+        private bool dialogoFechaAbierto;
+    private bool dialogoConfirmarAbierto;
+
+    // Se ejecuta al pulsar "Finalizar alquiler" si pasan las validaciones del DTO
     private void FinalizarAlquiler() {
+        mensajeError = "";
+
+        // AF2: fecha anterior a hoy → ventana emergente
+        if (alquiler.FechaAlquiler.Date < DateTime.Today) {
+            dialogoFechaAbierto = true;
+            return;
+        }
+
+        // AF5: cantidades correctas
+        if (alquiler.MaterialesAlquilados.Any(ai => ai.Cantidad < 1)) {
+            mensajeError = "La cantidad de cada material debe ser al menos 1.";
+            return;
+        }
+
+        dialogoConfirmarAbierto = true;
+    }
+
+    private void CerrarDialogoFecha(bool ok) {
+        dialogoFechaAbierto = false;
+        // Vuelve al formulario (paso 5) para que corrija la fecha
+    }
+
+    private async Task CerrarDialogoConfirmar(bool confirmado) {
+        dialogoConfirmarAbierto = false;
+        if (confirmado) {
+            // Paso 6: aquí irá el POST a la API
+        }
     }
 
     private void ModificarMateriales() {
