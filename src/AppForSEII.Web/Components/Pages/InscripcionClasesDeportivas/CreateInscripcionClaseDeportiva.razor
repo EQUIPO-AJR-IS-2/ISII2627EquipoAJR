@@ -1,0 +1,221 @@
+@page "/clases-deportivas/create"
+@using AppForSEII.Web
+@using AppForSEII.Web.API
+@using AppForSEII.Web.Data
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
+@inject InscripcionClaseDeportivaStateContainer Carrito
+@inject NavigationManager Navegacion
+@inject AppForSEIIAPIClient ApiService
+@inject AuthenticationStateProvider Autenticacion
+@inject UserManager<ApplicationUser> Usuarios
+
+<PageTitle>Confirmar inscripción</PageTitle>
+
+<h1>Confirmar inscripción</h1>
+
+@if (Carrito.Inscripcion.ClasesInscritas.Count == 0)
+{
+    <p id="carrito-vacio" class="alert alert-info">
+        Selecciona al menos una clase para continuar.
+    </p>
+}
+else if (!perfilCargado)
+{
+    <p>Cargando perfil…</p>
+}
+else if (cliente is null)
+{
+    <p class="alert alert-danger" role="alert">No se pudo recuperar el perfil del cliente.</p>
+}
+else
+{
+    <h2 class="h4">Clases seleccionadas</h2>
+
+    <div class="table-responsive">
+        <table id="tabla-resumen-clases" class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Descripción</th>
+                    <th>Deporte</th>
+                    <th>Nivel</th>
+                    <th>Fecha y hora</th>
+                    <th>Monitor</th>
+                    <th>Lugar</th>
+                    <th>Plazas reservadas</th>
+                    <th>Precio</th>
+                    <th>Observaciones</th>
+                    <th>Acción</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Carrito.Inscripcion.ClasesInscritas)
+                {
+                    var ficha = Carrito.ObtenerFicha(item.ClaseDeportivaId);
+
+                    <tr @key="item.ClaseDeportivaId">
+                        <td>@item.Descripcion</td>
+                        <td>@item.TipoDeporte</td>
+                        <td>@(ficha?.Nivel ?? "—")</td>
+                        <td>@item.FechaHora.ToString("dd/MM/yyyy HH:mm")</td>
+                        <td>@(ficha?.Monitor ?? "—")</td>
+                        <td>@(ficha?.Lugar ?? "—")</td>
+                        <td>@item.PlazasReservadas</td>
+                        <td>@item.Precio.ToString("0.00") €</td>
+                        <td>
+                            <textarea id="@($"observaciones-{item.ClaseDeportivaId}")"
+                                      class="form-control"
+                                      rows="2"
+                                      maxlength="250"
+                                      disabled="@guardando"
+                                      aria-label="@($"Observaciones para {item.Descripcion}")"
+                                      @bind="item.Observaciones"
+                                      @bind:event="oninput"></textarea>
+                        </td>
+                        <td>
+                            <button id="@($"quitar-{item.ClaseDeportivaId}")"
+                                    type="button"
+                                    class="btn btn-sm btn-outline-danger"
+                                    disabled="@guardando"
+                                    @onclick="() => Carrito.QuitarClase(item)">
+                                Quitar
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <p><strong>Total</strong> <span id="total-inscripcion">@Carrito.PrecioTotal.ToString("0.00") €</span></p>
+
+    <h2 class="h4">Datos del cliente</h2>
+
+    <dl id="perfil-cliente" class="row">
+        <dt class="col-sm-3">Nombre</dt>
+        <dd class="col-sm-9">@cliente.Name</dd>
+        <dt class="col-sm-3">Apellidos</dt>
+        <dd class="col-sm-9">@cliente.Surname</dd>
+        <dt class="col-sm-3">DNI</dt>
+        <dd class="col-sm-9">@cliente.Dni</dd>
+        <dt class="col-sm-3">Correo electrónico</dt>
+        <dd class="col-sm-9">@cliente.Email</dd>
+        <dt class="col-sm-3">Teléfono</dt>
+        <dd class="col-sm-9">@(cliente.PhoneNumber ?? "—")</dd>
+    </dl>
+
+    <form @onsubmit="Guardar" @onsubmit:preventDefault>
+        <fieldset disabled="@guardando">
+            <legend class="h4">Pago</legend>
+            <div class="mb-3">
+                <label for="metodo-pago" class="form-label">Método de pago (obligatorio)</label>
+                <select id="metodo-pago" class="form-select" @bind="Carrito.MetodoPagoSeleccionado">
+                    <option value="">Selecciona un método</option>
+                    @foreach (var metodo in Enum.GetValues<MetodoPago>())
+                    {
+                        <option value="@metodo">@(metodo == MetodoPago.Tarjeta ? "Tarjeta de crédito/débito" : metodo.ToString())</option>
+                    }
+                </select>
+            </div>
+
+            <div class="mb-3">
+                <label for="datos-pago" class="form-label">Datos del pago (obligatorio)</label>
+                <input id="datos-pago" class="form-control" maxlength="100" autocomplete="off"
+                       @bind="Carrito.Inscripcion.DatosPago" @bind:event="oninput" />
+            </div>
+
+            <button id="guardar-inscripcion" type="submit" class="btn btn-primary">
+                @(guardando ? "Guardando…" : "Guardar")
+            </button>
+        </fieldset>
+    </form>
+}
+
+@if (errores.Count > 0)
+{
+    <ul id="errores-inscripcion" class="alert alert-danger mt-3" role="alert">
+        @foreach (var error in errores)
+        {
+            <li>@error</li>
+        }
+    </ul>
+}
+
+<button id="modificar-clases" type="button" class="btn btn-outline-secondary mt-3"
+        disabled="@guardando" @onclick="ModificarClasesSeleccionadas">
+    Modificar clases seleccionadas
+</button>
+
+@code {
+    private ApplicationUser? cliente;
+    private bool perfilCargado;
+    private bool guardando;
+    private readonly List<string> errores = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var estado = await Autenticacion.GetAuthenticationStateAsync();
+        cliente = await Usuarios.GetUserAsync(estado.User);
+        perfilCargado = true;
+    }
+
+    private async Task Guardar()
+    {
+        if (guardando || cliente?.UserName is null || Carrito.Inscripcion.ClasesInscritas.Count == 0)
+            return;
+
+        errores.Clear();
+
+        var metodo = Carrito.MetodoPagoSeleccionado;
+        var inscripcion = Carrito.Inscripcion;
+        var datosPago = inscripcion.DatosPago?.Trim();
+
+        if (metodo is null)
+            errores.Add("Selecciona un método de pago.");
+
+        if (string.IsNullOrEmpty(datosPago))
+            errores.Add("Introduce los datos del pago.");
+
+        if (metodo is null || string.IsNullOrEmpty(datosPago))
+            return;
+
+        inscripcion.NombreUsuario = cliente.UserName;
+        inscripcion.MetodoPago = metodo.Value;
+        inscripcion.DatosPago = datosPago;
+
+        guardando = true;
+
+        try
+        {
+            var resultado = await ApiService.CreateInscripcionClaseDeportivaAsync(inscripcion);
+            Carrito.InscripcionProcesada();
+            Navegacion.NavigateTo($"/clases-deportivas/details?id={resultado.Id}");
+        }
+        catch (ApiException<ValidationProblemDetails> ex)
+        {
+            if (ex.Result?.Errors is { } erroresApi)
+                errores.AddRange(erroresApi.Values.SelectMany(mensajes => mensajes));
+
+            if (errores.Count == 0)
+                errores.Add("Revisa los datos de la inscripción.");
+        }
+        catch (ApiException ex) when (ex.StatusCode == 409)
+        {
+            errores.Add("No se pudo guardar la inscripción. Revisa las plazas disponibles.");
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            errores.Add("No se pudo confirmar el resultado del guardado.");
+        }
+        finally
+        {
+            guardando = false;
+        }
+    }
+
+    private void ModificarClasesSeleccionadas()
+    {
+        Navegacion.NavigateTo("/clases-deportivas/select");
+    }
+}
