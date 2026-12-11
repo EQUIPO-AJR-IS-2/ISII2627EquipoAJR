@@ -20,6 +20,12 @@
     }
             else {
         <EditForm Model="alquiler" OnValidSubmit="FinalizarAlquiler">
+                        <DataAnnotationsValidator />
+            <ValidationSummary class="alert alert-danger" />
+
+            <div id="errorsShown" class="alert alert-danger" hidden="@ocultarErrores">
+                @mensajeError
+            </div>
 
             <h4>Materiales seleccionados</h4>
             <table id="tableMaterialesSeleccionados" class="table table-striped align-middle">
@@ -64,6 +70,7 @@
             </table>
 
             <p class="fw-bold fs-5" id="totalPrice">Total: @alquilerState.TotalPrice.ToString("0.00") €</p>
+            <p>Usuario: @alquiler.UserName</p>
 
             <div class="row g-3 mb-3">
                 <div class="col-md-4">
@@ -87,12 +94,29 @@
 
 @code {
     private AlquilerForCreateDTO alquiler => alquilerState.Alquiler;
+    [CascadingParameter] //Esto se pone porque el componente padre (App.razor) tiene un CascadingAuthenticationState que proporciona el estado de autenticación a todos los componentes hijos
+    private Task<AuthenticationState>? authenticationState { get; set; }
 
-    protected override void OnInitialized() {
+    private string mensajeError = "";
+    private bool ocultarErrores => mensajeError.Length == 0;
+
+    protected override async Task OnInitializedAsync() {
         alquilerState.OnChange += StateHasChanged;
+
+        // El alquiler se asocia al usuario logueado y de ahí se obtiene el nombre de usuario para la propiedad UserName del alquiler
+        if (authenticationState is not null) {
+            var authState = await authenticationState;
+            var user = authState.User;
+            if (user.Identity is not null && user.Identity.IsAuthenticated)
+                alquiler.UserName = user.Identity.Name;
+        }
     }
 
     private void FinalizarAlquiler() {
+    }
+
+    private void ModificarMateriales() {
+        navigation.NavigateTo("/alquileres/listmaterialesparaalquilar");
     }
 
     public void Dispose() => alquilerState.OnChange -= StateHasChanged;
