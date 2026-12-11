@@ -1,0 +1,192 @@
+@page "/alquileres/crearalquiler"
+@using AppForSEII.Web.API
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
+@inject AppForSEIIAPIClient apiService
+@inject AlquilerStateContainer alquilerState
+@inject NavigationManager navigation
+@implements IDisposable
+@using AppForSEII.Web.Components.Shared
+
+<PageTitle>Realizar alquiler</PageTitle>
+
+<div class="container">
+    <h3>Realizar alquiler</h3>
+
+    @if (alquilerState.CarritoVacio) {
+        <div id="carritoVacio" class="alert alert-info">
+            No tienes ningún material seleccionado.
+            <a href="/alquileres/listmaterialesparaalquilar" class="alert-link">Selecciona materiales</a>
+        </div>
+    }
+    else {
+        <EditForm Model="alquiler" OnValidSubmit="FinalizarAlquiler">
+                        <DataAnnotationsValidator />
+            <ValidationSummary class="alert alert-danger" />
+
+            <div id="errorsShown" class="alert alert-danger" hidden="@ocultarErrores">
+                @mensajeError
+            </div>
+
+            <h4>Materiales seleccionados</h4>
+            <table id="tableMaterialesSeleccionados" class="table table-striped align-middle">
+                <thead>
+                    <tr>
+                        <th>Nombre</th>
+                        <th>Tipo de material</th>
+                        <th>Deporte</th>
+                        <th>Precio/ud.</th>
+                        <th style="width: 110px">Cantidad</th>
+                        <th>Precio</th>
+                        <th>Descripción (opcional)</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in alquiler.MaterialesAlquilados.ToList()) {
+                        <tr>
+                            <td>@item.NombreMaterial</td>
+                            <td>@item.TipoMaterial</td>
+                            <td>@item.TipoDeporte</td>
+                            <td>@item.Precio.ToString("0.00") €</td>
+                            <td>
+                                <InputNumber id="@($"cantidad_{item.IdMaterial}")" class="form-control form-control-sm"
+                                             min="1" @bind-Value="item.Cantidad" />
+                            </td>
+                            <td>@Convert.ToDecimal(item.Precio * item.Cantidad).ToString("0.00") €</td>
+                            <td>
+                                <InputText id="@($"descripcion_{item.IdMaterial}")" class="form-control form-control-sm"
+                                           placeholder="¿Para qué lo vas a usar?" @bind-Value="item.Descripcion" />
+                            </td>
+                            <td>
+                                <button type="button" id="removeMaterial_@item.IdMaterial"
+                                        class="btn btn-sm btn-outline-danger"
+                                        @onclick="() => alquilerState.RemoveAlquilerItem(item)">
+                                    Quitar
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+
+            <p class="fw-bold fs-5" id="totalPrice">Total: @alquilerState.TotalPrice.ToString("0.00") €</p>
+            <p>Usuario: @alquiler.UserName</p>
+
+            <div class="row g-3 mb-3">
+                <div class="col-md-4">
+                    <label for="fechaAlquiler" class="form-label">Fecha del alquiler</label>
+                    <InputDate id="fechaAlquiler" class="form-control" @bind-Value="alquiler.FechaAlquiler" />
+                </div>
+                <div class="col-md-4">
+                    <label for="metodoPago" class="form-label">Método de pago</label>
+                    <InputSelect id="metodoPago" class="form-select" @bind-Value="alquiler.MetodoPago">
+                        @foreach (var metodo in Enum.GetValues<MetodoPago>()) {
+                            <option value="@metodo">@metodo</option>
+                        }
+                    </InputSelect>
+                </div>
+            </div>
+
+            <button type="submit" id="finalizarAlquiler" class="btn btn-primary">Finalizar alquiler</button>
+        </EditForm>
+
+        @*AF2: ventana emergente si la fecha es anterior a hoy*@
+        @if (dialogoFechaAbierto) {
+            <Dialog Caption="Fecha no válida"
+                    Message="La fecha del alquiler no puede ser anterior a la fecha actual."
+                    Type="Dialog.Category.Okay"
+                    OnClose="CerrarDialogoFecha" />
+        }
+
+        @*Confirmación antes de enviar*@
+        @if (dialogoConfirmarAbierto) {
+            <Dialog Caption="Realizar alquiler"
+                    Message="¿Quieres realizar el alquiler de los materiales seleccionados?"
+                    Type="Dialog.Category.SaveNot"
+                    OnClose="CerrarDialogoConfirmar" />
+        }
+    }
+</div>
+
+@code {
+    private AlquilerForCreateDTO alquiler => alquilerState.Alquiler;
+    [CascadingParameter] //Esto se pone porque el componente padre (App.razor) tiene un CascadingAuthenticationState que proporciona el estado de autenticación a todos los componentes hijos
+    private Task<AuthenticationState>? authenticationState { get; set; }
+
+    private string mensajeError = "";
+    private bool ocultarErrores => mensajeError.Length == 0;
+
+    protected override async Task OnInitializedAsync() {
+        alquilerState.OnChange += StateHasChanged;
+
+        // El alquiler se asocia al usuario logueado y de ahí se obtiene el nombre de usuario para la propiedad UserName del alquiler
+        if (authenticationState is not null) {
+            var authState = await authenticationState;
+            var user = authState.User;
+            if (user.Identity is not null && user.Identity.IsAuthenticated)
+                alquiler.UserName = user.Identity.Name;
+        }
+    }
+
+        private bool dialogoFechaAbierto;
+    private bool dialogoConfirmarAbierto;
+
+    // Se ejecuta al pulsar "Finalizar alquiler" si pasan las validaciones del DTO
+    private void FinalizarAlquiler() {
+        mensajeError = "";
+
+        // AF2: fecha anterior a hoy → ventana emergente
+        if (alquiler.FechaAlquiler.Date < DateTime.Today) {
+            dialogoFechaAbierto = true;
+            return;
+        }
+
+        // AF5: cantidades correctas
+        if (alquiler.MaterialesAlquilados.Any(ai => ai.Cantidad < 1)) {
+            mensajeError = "La cantidad de cada material debe ser al menos 1.";
+            return;
+        }
+
+        dialogoConfirmarAbierto = true;
+    }
+
+    private void CerrarDialogoFecha(bool ok) {
+        dialogoFechaAbierto = false;
+        // Vuelve al formulario (paso 5) para que corrija la fecha
+    }
+
+        private async Task CerrarDialogoConfirmar(bool confirmado) {
+        dialogoConfirmarAbierto = false;
+        if (!confirmado)
+            return;
+
+        try {
+            //Se envia el alquiler a la API
+            var alquilerCreado = await apiService.CreateAlquilerAsync(alquiler);
+
+            //Con el alquiler terminado, vaciamos el carrito para el siguiente
+            alquilerState.AlquilerProcessed();
+
+            //Mostramos el detalle del alquiler recién creado
+            navigation.NavigateTo($"/alquileres/detallealquiler?IdAlquiler={alquilerCreado.IdAlquiler}");
+        }
+        catch (ApiException<ValidationProblemDetails> ex) {
+            //400 Bad Request, la API ha rechazado los datos
+            mensajeError = string.Join(" ", ex.Result.Errors.Values.SelectMany(errores => errores));
+        }
+        catch (ApiException) {
+            //Cualquier otro error de la API
+            mensajeError = "Ha habido un error al procesar tu alquiler. Inténtalo de nuevo más tarde.";
+        }
+        catch (HttpRequestException) {
+            mensajeError = "No se puede conectar con el servidor. Inténtalo más tarde.";
+        }
+    }
+
+    private void ModificarMateriales() {
+        navigation.NavigateTo("/alquileres/listmaterialesparaalquilar");
+    }
+
+    public void Dispose() => alquilerState.OnChange -= StateHasChanged;
+}
