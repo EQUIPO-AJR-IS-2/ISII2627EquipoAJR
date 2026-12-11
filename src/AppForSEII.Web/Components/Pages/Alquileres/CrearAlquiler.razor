@@ -1,0 +1,99 @@
+@page "/alquileres/crearalquiler"
+@using AppForSEII.Web.API
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
+@inject AppForSEIIAPIClient apiService
+@inject AlquilerStateContainer alquilerState
+@inject NavigationManager navigation
+@implements IDisposable
+
+<PageTitle>Realizar alquiler</PageTitle>
+
+<div class="container">
+    <h3>Realizar alquiler</h3>
+
+    @if (alquilerState.CarritoVacio) {
+        <div id="carritoVacio" class="alert alert-info">
+            No tienes ningún material seleccionado.
+            <a href="/alquileres/listmaterialesparaalquilar" class="alert-link">Selecciona materiales</a>
+        </div>
+    }
+            else {
+        <EditForm Model="alquiler" OnValidSubmit="FinalizarAlquiler">
+
+            <h4>Materiales seleccionados</h4>
+            <table id="tableMaterialesSeleccionados" class="table table-striped align-middle">
+                <thead>
+                    <tr>
+                        <th>Nombre</th>
+                        <th>Tipo de material</th>
+                        <th>Deporte</th>
+                        <th>Precio/ud.</th>
+                        <th style="width: 110px">Cantidad</th>
+                        <th>Precio</th>
+                        <th>Descripción (opcional)</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in alquiler.MaterialesAlquilados.ToList()) {
+                        <tr>
+                            <td>@item.NombreMaterial</td>
+                            <td>@item.TipoMaterial</td>
+                            <td>@item.TipoDeporte</td>
+                            <td>@item.Precio.ToString("0.00") €</td>
+                            <td>
+                                <InputNumber id="@($"cantidad_{item.IdMaterial}")" class="form-control form-control-sm"
+                                             min="1" @bind-Value="item.Cantidad" />
+                            </td>
+                            <td>@Convert.ToDecimal(item.Precio * item.Cantidad).ToString("0.00") €</td>
+                            <td>
+                                <InputText id="@($"descripcion_{item.IdMaterial}")" class="form-control form-control-sm"
+                                           placeholder="¿Para qué lo vas a usar?" @bind-Value="item.Descripcion" />
+                            </td>
+                            <td>
+                                <button type="button" id="removeMaterial_@item.IdMaterial"
+                                        class="btn btn-sm btn-outline-danger"
+                                        @onclick="() => alquilerState.RemoveAlquilerItem(item)">
+                                    Quitar
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+
+            <p class="fw-bold fs-5" id="totalPrice">Total: @alquilerState.TotalPrice.ToString("0.00") €</p>
+
+            <div class="row g-3 mb-3">
+                <div class="col-md-4">
+                    <label for="fechaAlquiler" class="form-label">Fecha del alquiler</label>
+                    <InputDate id="fechaAlquiler" class="form-control" @bind-Value="alquiler.FechaAlquiler" />
+                </div>
+                <div class="col-md-4">
+                    <label for="metodoPago" class="form-label">Método de pago</label>
+                    <InputSelect id="metodoPago" class="form-select" @bind-Value="alquiler.MetodoPago">
+                        @foreach (var metodo in Enum.GetValues<MetodoPago>()) {
+                            <option value="@metodo">@metodo</option>
+                        }
+                    </InputSelect>
+                </div>
+            </div>
+
+            <button type="submit" id="finalizarAlquiler" class="btn btn-primary">Finalizar alquiler</button>
+        </EditForm>
+    }
+</div>
+
+@code {
+    private AlquilerForCreateDTO alquiler => alquilerState.Alquiler;
+
+    protected override void OnInitialized() {
+        alquilerState.OnChange += StateHasChanged;
+    }
+
+    private void FinalizarAlquiler() {
+    }
+
+    public void Dispose() => alquilerState.OnChange -= StateHasChanged;
+}
