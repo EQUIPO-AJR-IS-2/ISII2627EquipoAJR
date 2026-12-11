@@ -75,5 +75,10 @@ namespace AppForSEII.UIT.AlquilerMaterial {
             WaitForBeingVisible(buttonRealizarAlquiler);
             return !_driver.FindElement(buttonRealizarAlquiler).Enabled;
         }
+
+        // Paso 4: pulsa "Realizar alquiler" hasta que se vea el formulario
+        public void RealizarAlquiler() {
+            ClickHastaVer(buttonRealizarAlquiler, By.Id("finalizarAlquiler"));
+        }
     }
 }
