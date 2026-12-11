@@ -1,0 +1,173 @@
+@page "/inscripciones/listcompeticionesparainscripcion"
+@using AppForSEII.Web.API
+@using Microsoft.AspNetCore.Authorization
+
+@inject ILogger<ListCompeticionesParaInscripcion> logger
+@inject AppForSEIIAPIClient apiservice
+@inject InscripcionCompeticionStateContainer inscripcionState
+@inject NavigationManager navigation
+
+@attribute [Authorize]
+
+<h3>Seleccionar competiciones para inscribirse</h3>
+<div class="container-fluid">
+
+    <div class="row">
+        @if (!string.IsNullOrEmpty(messageError))
+        {
+            <div class="row alert alert-danger" role="alert" id="MessageError">
+                @messageError
+            </div>
+        }
+        <div class="d-flex justify-content-between">
+            <div><b>Competiciones seleccionadas:</b> @inscripcion.CompeticionesInscritas.Count</div>
+            <div>
+                <button class="btn btn-outline-primary" id="showCarrito" @onclick="@ToggleCarrito">Carrito: @inscripcionState.TotalPrice €</button>
+            </div>
+            <button class="btn btn-primary" id="Inscribirse" @onclick="@Inscribirse" disabled="@inscribirseButtonDisabled">Inscribirse</button>
+        </div>
+    </div>
+
+    <div class="row">
+        <p></p>
+        <h5>Filtrar competiciones</h5>
+        <div class="input-group">
+            <div class="input-group-prepend">
+                <span class="input-group-text">Lugar</span>
+            </div>
+            <input type="text" class="form-control" @bind="lugar" id="lugar">
+            <div class="input-group-prepend">
+                <span class="input-group-text">Tipo de deporte</span>
+            </div>
+            <select class="form-select" aria-label="Default select" @bind="tipoDeporteSelected" id="selectTipoDeporte">
+                <option value="Todos" selected>Todos</option>
+                @foreach (string tipoDeporteName in tiposDeporteNames)
+                {
+                    <option value="@tipoDeporteName" id="tipoDeporteSelected_@tipoDeporteName">@tipoDeporteName</option>
+                }
+            </select>
+            <div class="input-group-append">
+                <button class="btn btn-outline-primary" id="searchCompeticiones" @onclick="@SearchCompeticiones">Buscar competiciones disponibles</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-between">
+        <div class="container-fluid">
+            @if (competiciones.Count() == 0)
+            {
+                <p id="noCompeticiones"><em>No hay competiciones con plazas disponibles</em></p>
+            }
+            else
+            {
+                <div class="mh-100 table-responsive">
+                    <table class="table table-condensed table-hover" id="TableOfCompeticiones">
+                        <thead>
+                            <tr>
+                                <th>Nombre</th>
+                                <th>Tipo de deporte</th>
+                                <th>Fecha</th>
+                                <th>Lugar</th>
+                                <th>Precio</th>
+                                <th>Inscribirse</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var competicion in competiciones)
+                            {
+                                <tr id="CompeticionData_@competicion.Id">
+                                    <td>@competicion.Nombre</td>
+                                    <td>@competicion.TipoDeporte</td>
+                                    <td>@competicion.Fecha.DateTime.ToShortDateString()</td>
+                                    <td>@competicion.Lugar</td>
+                                    <td>@competicion.Precio</td>
+                                    <td>
+                                        <button class="btn btn-outline-secondary" id="competicionToAdd_@competicion.Id" @onclick="@(()=>AddCompeticion(competicion))">Añadir</button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+        @if (showCarrito)
+        {
+            <div class="col-md-3">
+                <div class="d-grid gap-2">
+                    <h4>Carrito de competiciones</h4>
+                    @foreach (CompeticionInscritaItemDTO item in inscripcion.CompeticionesInscritas)
+                    {
+                        <button type="button" class="btn btn-outline-secondary" id="CompeticionSelected_@item.CompeticionId" @onclick="@(() => RemoveCompeticionInscrita(item))">@item.Nombre (@item.Precio €)</button>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+
+</div>
+
+@code {
+
+    private ICollection<CompeticionParaInscripcionDTO>? competiciones { get; set; } = new List<CompeticionParaInscripcionDTO>();
+    private string lugar;
+    private string tipoDeporte;
+
+    private InscripcionForCreateDTO inscripcion => inscripcionState.Inscripcion;
+
+    private ICollection<string>? tiposDeporteNames = new List<string>();
+    private string tipoDeporteSelected;
+
+    private string messageError;
+    private bool inscribirseButtonDisabled { get { return inscripcion.CompeticionesInscritas.Count == 0; } }
+    private bool showCarrito = false;
+
+    private void ToggleCarrito()
+    {
+        showCarrito = !showCarrito;
+    }
+
+    private void AddCompeticion(CompeticionParaInscripcionDTO competicion)
+    {
+        inscripcionState.AddCompeticionToInscripcion(competicion);
+    }
+
+    private void RemoveCompeticionInscrita(CompeticionInscritaItemDTO item)
+    {
+        inscripcionState.RemoveCompeticionInscrita(item);
+        if (inscripcion.CompeticionesInscritas.Count == 0) showCarrito = true;
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        //obtenemos la lista de competiciones que se va a mostrar
+        await SearchCompeticiones();
+
+        //la API no tiene un servicio de tipos de deporte, el desplegable se rellena con la primera carga
+        if (competiciones != null)
+            tiposDeporteNames = competiciones.Select(c => c.TipoDeporte).Distinct().OrderBy(t => t).ToList();
+    }
+
+    protected async Task SearchCompeticiones()
+    {
+        tipoDeporte = tipoDeporteSelected == "Todos" ? null : tipoDeporteSelected;
+        messageError = "";
+        try
+        {
+            competiciones = await apiservice.GetCompeticionesParaInscripcionAsync(lugar, tipoDeporte);
+        }
+        catch (ApiException ex)
+        {
+            competiciones = new List<CompeticionParaInscripcionDTO>();
+            logger.LogError("Error! There was an error while connecting to the GetCompeticionesParaInscripcionAsync service");
+        }
+
+        //se refresca la pagina
+        StateHasChanged();
+    }
+
+    private void Inscribirse()
+    {
+        navigation.NavigateTo("/inscripciones/crearinscripcion");
+    }
+}

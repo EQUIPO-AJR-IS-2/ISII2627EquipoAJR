@@ -81,7 +81,7 @@ builder.Services.AddScoped<AppForSEIIAPIClient>(sp =>new AppForSEIIAPIClient(URI
 //Servicio en memoria que mantiene el carrito de Alquilar material entre páginas
 builder.Services.AddScoped<AlquilerStateContainer>();
 builder.Services.AddScoped<InscripcionClaseDeportivaStateContainer>();
-
+builder.Services.AddScoped<InscripcionCompeticionStateContainer>();
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
