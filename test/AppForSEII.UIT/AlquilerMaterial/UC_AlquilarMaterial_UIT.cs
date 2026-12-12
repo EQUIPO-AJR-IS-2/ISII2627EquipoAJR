@@ -6,7 +6,7 @@ namespace AppForSEII.UIT.AlquilerMaterial {
         private ListMaterialesParaAlquilar_PO listMateriales_PO;
         private CrearAlquiler_PO crearAlquiler_PO;
 
-        // Lista de Materiales Disponibles (documento de casos de prueba)
+        //Lista de Materiales Disponibles (documento de casos de prueba)
         private const int idFutbol = 1;
         private const int idBaloncesto = 2;
         private const int idRaqueta = 3;
@@ -16,24 +16,26 @@ namespace AppForSEII.UIT.AlquilerMaterial {
         // Filas del formulario: Nombre, Tipo, Deporte, Precio/ud.
         private static readonly string[] futbolFormulario = { "Balón de fútbol reglamentario", "Balón", "Fútbol", "3,50 €" };
         private static readonly string[] raquetaFormulario = { "Raqueta de tenis", "Raqueta", "Tenis", "4,00 €" };
+        private DetalleAlquiler_PO detalleAlquiler_PO;
 
         public UC_AlquilarMaterial_UIT(ITestOutputHelper output) : base(output) {
             listMateriales_PO = new ListMaterialesParaAlquilar_PO(_driver, _output);
             crearAlquiler_PO = new CrearAlquiler_PO(_driver, _output);
+            detalleAlquiler_PO = new DetalleAlquiler_PO(_driver, _output);
         }
 
-        // Precondición del caso de uso (apartado 4 del documento de casos de prueba)
+        //Precondición del caso de uso (apartado 4 del documento de casos de prueba)
         private void Precondition_perform_login() {
             Perform_login("elena@uclm.es", "Password1234%");
         }
 
-        // Paso 1 del flujo básico: login y "Alquilar material" en el menú
+        //Paso 1 del flujo básico: login y "Alquilar material" en el menú
         private void InitialStepsForAlquilarMaterial() {
             Precondition_perform_login();
             listMateriales_PO.ClickHastaVer(By.Id("AlquilarMaterial"), By.Id("realizarAlquiler"));
         }
 
-        // Pasos 1-4: login, seleccionar materiales y pulsar "Realizar alquiler"
+        //Pasos 1-4: login, seleccionar materiales y pulsar "Realizar alquiler"
         private void IrAlFormularioCon(params int[] idsMateriales) {
             InitialStepsForAlquilarMaterial();
             foreach (var id in idsMateriales)
@@ -41,9 +43,8 @@ namespace AppForSEII.UIT.AlquilerMaterial {
             listMateriales_PO.RealizarAlquiler();
         }
 
-        // ==================== Página del select ====================
-
-        // ---------- AF3 ----------
+        //Página del select
+        //AF3
 
         [Fact]
         [Trait("LevelTesting", "Funcional Testing")]
@@ -72,9 +73,8 @@ namespace AppForSEII.UIT.AlquilerMaterial {
             Assert.True(listMateriales_PO.RealizarAlquilerNoDisponible());
         }
 
-        // ---------- AF0 ----------
-
-        // UC2_4, UC2_5, UC2_6: tipo de material, precio y los dos combinados
+        //AF0
+        //UC2_4, UC2_5, UC2_6: tipo de material, precio y los dos combinados
         public static IEnumerable<object[]> TestCasesFor_UC2_4_5_6_AF0_filtrado() {
             return new List<object[]> {
                 new object[] { "Balón", "",  new List<string[]> { balonBaloncesto, balonFutbol } }, // UC2_4
@@ -110,7 +110,7 @@ namespace AppForSEII.UIT.AlquilerMaterial {
             Assert.Equal("No hay materiales disponibles.", listMateriales_PO.GetMensajeNoMateriales());
         }
 
-        // ---------- BF (paso 3) ----------
+        //BF (paso 3)
 
         [Fact]
         [Trait("LevelTesting", "Funcional Testing")]
@@ -128,10 +128,8 @@ namespace AppForSEII.UIT.AlquilerMaterial {
             Assert.False(listMateriales_PO.RealizarAlquilerNoDisponible());
         }
 
-        // ==================== Página del formulario ====================
-
-        // ---------- AF2 ----------
-
+        //Página del formulario
+        //AF2
         public static IEnumerable<object[]> TestCasesFor_UC2_9_10_AF2_fechaAnterior() {
             return new List<object[]> {
                 new object[] { DateTime.Today.AddDays(-1), "Bizum" },     // UC2_9: ayer
@@ -156,8 +154,7 @@ namespace AppForSEII.UIT.AlquilerMaterial {
                 "La fecha del alquiler no puede ser anterior a la fecha actual."));
         }
 
-        // ---------- AF4 ----------
-
+        //AF4
         [Fact]
         [Trait("LevelTesting", "Funcional Testing")]
         public void UC2_AF4_UC2_13_QuitarMaterialEnFormulario() {
@@ -186,8 +183,7 @@ namespace AppForSEII.UIT.AlquilerMaterial {
             Assert.True(crearAlquiler_PO.FinalizarNoDisponible());
         }
 
-        // ---------- AF5 ----------
-
+        //AF5
         [Fact]
         [Trait("LevelTesting", "Funcional Testing")]
         public void UC2_AF5_UC2_15_CantidadNoValida() {
@@ -203,8 +199,7 @@ namespace AppForSEII.UIT.AlquilerMaterial {
             Assert.Contains("La cantidad de cada material debe ser al menos 1.", crearAlquiler_PO.GetMensajeError());
         }
 
-        // ---------- AF6 ----------
-
+        //AF6
         [Fact]
         [Trait("LevelTesting", "Funcional Testing")]
         public void UC2_AF6_UC2_16_ModificarMaterialesConservaDatos() {
@@ -228,6 +223,63 @@ namespace AppForSEII.UIT.AlquilerMaterial {
             Assert.Equal("Partido", crearAlquiler_PO.GetDescripcion(idFutbol));
             Assert.True(crearAlquiler_PO.CheckMaterialesSeleccionados(new List<string[]> { futbolFormulario, raquetaFormulario }));
             Assert.Contains("11,00 €", crearAlquiler_PO.GetTotal("11,00 €"));
+        }
+
+        //Flujo básico completo (detalle)
+        //Cada material: (id, cantidad, descripción)
+        public static IEnumerable<object[]> TestCasesFor_UC2_1_2_3_BF_alquilerCorrecto() {
+            return new List<object[]> {
+                // UC2_1: Hoy, Bizum, fútbol x2 "Partido del sábado" + raqueta x1 → 11,00 €
+                new object[] { 0, "Bizum",
+                    new List<(int, string, string)> { (idFutbol, "2", "Partido del sábado"), (idRaqueta, "1", "") },
+                    "11,00 €",
+                    new List<string[]> {
+                        new[] { "Balón de fútbol reglamentario", "Balón", "Fútbol", "2", "3,50 €", "Partido del sábado" },
+                        new[] { "Raqueta de tenis", "Raqueta", "Tenis", "1", "4,00 €" } } },
+                // UC2_2: Hoy+1, Efectivo, baloncesto x1 "Entrenamiento" → 2,50 €
+                new object[] { 1, "Efectivo",
+                    new List<(int, string, string)> { (idBaloncesto, "1", "Entrenamiento") },
+                    "2,50 €",
+                    new List<string[]> {
+                        new[] { "Balón de baloncesto", "Balón", "Baloncesto", "1", "2,50 €", "Entrenamiento" } } },
+                // UC2_3: Hoy+2, Transferencia, raqueta x3 → 12,00 €
+                new object[] { 2, "Transferencia",
+                    new List<(int, string, string)> { (idRaqueta, "3", "") },
+                    "12,00 €",
+                    new List<string[]> {
+                        new[] { "Raqueta de tenis", "Raqueta", "Tenis", "3", "4,00 €" } } },
+            };
+        }
+
+        [Theory]
+        [MemberData(nameof(TestCasesFor_UC2_1_2_3_BF_alquilerCorrecto))]
+        [Trait("LevelTesting", "Funcional Testing")]
+        public void UC2_BF_UC2_1_2_3_alquilerCorrecto(int diasDesdeHoy, string metodoPago,
+                List<(int id, string cantidad, string descripcion)> materiales,
+                string totalEsperado, List<string[]> filasEsperadas) {
+            //Arrange
+            IrAlFormularioCon(materiales.Select(m => m.id).ToArray());
+            var fecha = DateTime.Today.AddDays(diasDesdeHoy);
+
+            //Act
+            crearAlquiler_PO.SetFecha(fecha);
+            crearAlquiler_PO.SetMetodoPago(metodoPago);
+            foreach (var m in materiales) {
+                crearAlquiler_PO.SetCantidad(m.id, m.cantidad);
+                if (m.descripcion != "")
+                    crearAlquiler_PO.SetDescripcion(m.id, m.descripcion);
+            }
+            crearAlquiler_PO.FinalizarAlquiler();
+            crearAlquiler_PO.ConfirmarAlquiler();
+
+            //Assert
+            Assert.Equal("Elena", detalleAlquiler_PO.GetNombre());
+            Assert.Equal("Navarro Martínez", detalleAlquiler_PO.GetApellidos());
+            Assert.Equal("12345678A", detalleAlquiler_PO.GetDni());
+            Assert.Equal(fecha.ToString("dd/MM/yyyy"), detalleAlquiler_PO.GetFecha());
+            Assert.Equal(metodoPago, detalleAlquiler_PO.GetMetodoPago());
+            Assert.Contains(totalEsperado, detalleAlquiler_PO.GetPrecioTotal());
+            Assert.True(detalleAlquiler_PO.CheckMaterialesAlquilados(filasEsperadas));
         }
     }
 }

@@ -96,5 +96,9 @@ namespace AppForSEII.UIT.AlquilerMaterial {
         public bool CheckDialogo(string titulo, string mensaje) {
             return CheckModalTitleText(titulo, dialogo) && CheckModalBodyText(mensaje, dialogo);
         }
+
+        public void ConfirmarAlquiler() {
+            ClickResistente(By.Id("Button_DialogOK"));
+        }
     }
 }
