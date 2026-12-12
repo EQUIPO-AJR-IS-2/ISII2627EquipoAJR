@@ -1,0 +1,1 @@
+UPDATE [dbo].[Materiales] SET Cantidad = 0;

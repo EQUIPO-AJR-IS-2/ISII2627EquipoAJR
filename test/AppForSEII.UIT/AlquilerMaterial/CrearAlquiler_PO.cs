@@ -1,7 +1,7 @@
 namespace AppForSEII.UIT.AlquilerMaterial {
     public class CrearAlquiler_PO : AlquilerMaterial_PO {
 
-        // Localizadores: los id de CrearAlquiler.razor
+        //Localizadores: los id de CrearAlquiler.razor
         private By tableMateriales = By.Id("tableMaterialesSeleccionados");
         private By totalPrecio = By.Id("totalPrice");
         private By inputFecha = By.Id("fechaAlquiler");
@@ -15,7 +15,7 @@ namespace AppForSEII.UIT.AlquilerMaterial {
         public CrearAlquiler_PO(IWebDriver driver, ITestOutputHelper output) : base(driver, output) {
         }
 
-        // ---------- Rellenar el formulario ----------
+        //Rellenar el formulario
 
         public void SetFecha(DateTime fecha) {
             WaitForBeingVisible(inputFecha);
@@ -38,8 +38,7 @@ namespace AppForSEII.UIT.AlquilerMaterial {
             input.SendKeys(descripcion + Keys.Tab);
         }
 
-        // ---------- Acciones ----------
-
+        //Acciones
         public void QuitarMaterial(int idMaterial) {
             ClickResistente(By.Id("removeMaterial_" + idMaterial));
         }
@@ -48,14 +47,13 @@ namespace AppForSEII.UIT.AlquilerMaterial {
             ClickResistente(buttonFinalizar);
         }
 
-        // AF6: vuelve al select (espera a que se vea su botón "Realizar alquiler")
+        //AF6: vuelve al select (espera a que se vea su botón "Realizar alquiler")
         public void ModificarMateriales() {
             ClickHastaVer(buttonModificar, By.Id("realizarAlquiler"));
         }
 
-        // ---------- Leer lo que muestra la página ----------
-
-        // Filas: Nombre, Tipo de material, Deporte, Precio/ud.
+        //Leer lo que muestra la página
+        //Filas: Nombre, Tipo de material, Deporte, Precio/ud.
         public bool CheckMaterialesSeleccionados(List<string[]> esperados) {
             var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(10));
             wait.IgnoreExceptionTypes(typeof(StaleElementReferenceException), typeof(NoSuchElementException));
@@ -86,7 +84,7 @@ namespace AppForSEII.UIT.AlquilerMaterial {
             return _driver.FindElements(buttonFinalizar).Count == 0;
         }
 
-        // Valores de los campos (para comprobar que se conservan en el AF6)
+        //Valores de los campos (para comprobar que se conservan en el AF6)
         public string GetFecha() => _driver.FindElement(inputFecha).GetAttribute("value");   // formato yyyy-MM-dd
         public string GetMetodoPago() => new SelectElement(_driver.FindElement(selectMetodoPago)).SelectedOption.Text;
         public string GetCantidad(int idMaterial) => _driver.FindElement(By.Id("cantidad_" + idMaterial)).GetAttribute("value");

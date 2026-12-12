@@ -281,5 +281,31 @@ namespace AppForSEII.UIT.AlquilerMaterial {
             Assert.Contains(totalEsperado, detalleAlquiler_PO.GetPrecioTotal());
             Assert.True(detalleAlquiler_PO.CheckMaterialesAlquilados(filasEsperadas));
         }
+
+        [Fact(Skip = "Antes ejecutar dbo.Materiales.RaquetaCantidad0.sql; después ejecutar dbo.Materiales.CantidadInicial.sql")]
+        [Trait("LevelTesting", "Funcional Testing")]
+        public void UC2_AF1_UC2_8_MaterialSinUnidades() {
+            //Arrange
+            InitialStepsForAlquilarMaterial();
+
+            //Act
+            listMateriales_PO.FiltrarMateriales("", "");   // sin filtros: se muestran todos los disponibles
+
+            //Assert: la raqueta no aparece
+            Assert.True(listMateriales_PO.CheckListaMateriales(new List<string[]> { balonBaloncesto, balonFutbol }));
+        }
+
+        [Fact(Skip = "Antes ejecutar dbo.Materiales.Cantidad0.sql; después ejecutar dbo.Materiales.CantidadInicial.sql")]
+        [Trait("LevelTesting", "Funcional Testing")]
+        public void UC2_AF1_UC2_17_NingunMaterialDisponible() {
+            //Arrange
+            InitialStepsForAlquilarMaterial();
+
+            //Act
+            //(no se hace nada: sin materiales disponibles, la lista sale vacía)
+
+            //Assert
+            Assert.Equal("No hay materiales disponibles.", listMateriales_PO.GetMensajeNoMateriales());
+        }
     }
 }
