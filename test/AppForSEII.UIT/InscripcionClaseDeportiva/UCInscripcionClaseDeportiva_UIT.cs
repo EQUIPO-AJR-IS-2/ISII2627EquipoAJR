@@ -306,6 +306,108 @@ public class UCInscripcionClaseDeportiva_UIT : UC_UIT
         Assert.Empty(_driver.FindElements(By.Id("tabla-clases-deportivas")));
     }
 
+
+    [Fact]
+    public void CU4_20_FA1_FA1_FA2()
+    {
+        // Arrange
+        string caso = "CU4_020";
+        string filtroDeporte = "Fútbol";
+        string metodoPago = "Metálico";
+        string datosPago = "Pago";
+        _output.WriteLine(caso);
+        AbrirCatalogoComoCliente();
+        Assert.True(_select.ContarClases() > 1);
+
+        var fechaFutbol = LeerFechaDeClase(Futbol);
+        var fechaBaloncesto = LeerFechaDeClase(Baloncesto);
+        var plazasFutbol = _select.LeerPlazasDisponibles(Futbol);
+        var plazasBaloncesto = _select.LeerPlazasDisponibles(Baloncesto);
+
+        // Act
+        _select.FiltrarClases(filtroDeporte);
+
+        _select.AnadirClase(Futbol, 1);
+
+
+        _select.FiltrarClases(fecha: fechaBaloncesto);
+
+        _select.AnadirClase(Baloncesto, 1);
+
+        _select.PulsarInscribirse();
+
+        _create.RellenarPago(metodoPago, datosPago);
+
+
+        // Assert del resumen antes de guardar
+        
+        Assert.True(_create.ComprobarResumenDeClases(new List<string[]>
+        {
+            new[] { Futbol, "Fútbol", "Intermedio", FormatearFecha(fechaFutbol),
+                "Carlos Ruiz", "Pista 1", "1", Importe(7.5m) },
+            new[] { Baloncesto, "Baloncesto", "Iniciación",
+                FormatearFecha(fechaBaloncesto), "Marta López", "Pista 2",
+                "1", Importe(6m) }
+        }));
+        Assert.Equal(Importe(13.5m), _create.LeerTotalInscripcion());
+
+
+        _create.QuitarClase(Futbol);
+
+        Assert.True(_create.ComprobarResumenDeClases(new List<string[]>
+        {
+            new[] { Baloncesto, "Baloncesto", "Iniciación",
+                FormatearFecha(fechaBaloncesto), "Marta López", "Pista 2",
+                "1", Importe(6m) }
+        }));
+
+        Assert.Equal(Importe(6m), _create.LeerTotalInscripcion());
+
+        
+        
+        var perfil = _create.LeerDatosDelCliente();
+        Assert.Equal(5, perfil.Length);
+        Assert.Equal("Peter", perfil[0]);
+        Assert.Equal("Jackson", perfil[1]);
+        Assert.Equal("12345678B", perfil[2]);
+        Assert.Equal(CorreoCliente, perfil[3]);
+
+        
+        var antesDeGuardar = DateTime.Now;
+        _create.PulsarGuardar();
+
+        
+        var fechaInscripcion = _detail.LeerFechaInscripcion();
+        var minutoInicial = antesDeGuardar.AddTicks(
+            -(antesDeGuardar.Ticks % TimeSpan.TicksPerMinute));
+
+        Assert.InRange(fechaInscripcion, minutoInicial, DateTime.Now);
+        Assert.Equal(new[]
+        {
+            "Peter Jackson", perfil[2], perfil[3],
+            perfil[4] is "-" or "—" ? string.Empty : perfil[4]
+        }, _detail.LeerDatosDelCliente());
+
+        Assert.Equal(metodoPago, _detail.LeerMetodoPago());
+        Assert.Equal(Importe(6m), _detail.LeerPrecioTotal());
+
+        Assert.True(_detail.ComprobarClasesInscritas(new List<string[]>
+        {
+
+            new[] { Baloncesto, "Baloncesto", FormatearFecha(fechaBaloncesto),
+                "1", Importe(6m), "—" }
+        }));
+
+        _detail.VolverAClasesDeportivas();
+
+        Assert.Equal(plazasBaloncesto - 1, _select.LeerPlazasDisponibles(Baloncesto));
+        Assert.Equal(Importe(0m), _select.LeerTotalCarrito());
+        Assert.True(_select.InscribirseEstaDeshabilitado());
+        
+    }
+
+
+
     private void AbrirCatalogoComoCliente()
     {
         const string passwordDePruebas = "OtherPass12$";
