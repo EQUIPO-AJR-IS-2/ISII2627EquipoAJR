@@ -13,6 +13,7 @@ namespace AppForSEII.UT.AlquileresController_test
         private const string _material2Nombre = "Raqueta de tenis";
         private const string _material2Tipo = "Raqueta";
         private const string _material2Deporte = "Tenis";
+        private const string _material3Nombre = "sdbsndbsndbnsdbnsadbnsabdnsbdnsbdnsbdnmsbdnsbdnbsdnsdbsndasdasdsdsdsdsadasdsadasdasdasdsadsadasdasdasdasdsadsadsadasdsadsadsadsadsadsadsadasdsasdbsndbsndbnsdbnsadbnsabdnsbdnsbdnsbdnmsbdnsbdnbsdnsdbsndasdasdsdsdsdsadasdsadasdasdasdsadsadasdasdasdasdsadsadsadasdsadsadsadsadsadsadsadasdsa";
 
         //PREPARACIÓN DE LA BASE DE DATOS PARA LOS TESTS
         //Se crea un usuario y dos materiales, que son los que se usan en los tests
@@ -31,6 +32,7 @@ namespace AppForSEII.UT.AlquileresController_test
             var materiales = new List<Material>() {
                 new Material(0, _material1Nombre, 3.50m, 10, tiposMaterial[0], tiposDeporte[0], new List<MaterialAlquilado>()),
                 new Material(0, _material2Nombre, 4.00m, 5, tiposMaterial[1], tiposDeporte[1], new List<MaterialAlquilado>()),
+                new Material(0, _material3Nombre, 4.00m, 6, tiposMaterial[1], tiposDeporte[1], new List<MaterialAlquilado>()),
             };
 
             ApplicationUser user = new ApplicationUser("1", "Elena", "Navarro Martínez",
@@ -52,20 +54,27 @@ namespace AppForSEII.UT.AlquileresController_test
         // Se usa MemberData para pasar varios casos de prueba al mismo test, y comprobar que devuelve el error esperado en cada caso
         public static IEnumerable<object[]> TestCasesPara_CreateAlquiler()
         {
+            var alquilerItems2 = new List<AlquilerItemDTO>() {
+                 new AlquilerItemDTO(3, _material3Nombre, _material2Tipo, _material2Deporte, 1, 4.00m) };
+            
             var alquilerItems = new List<AlquilerItemDTO>() {
-                new AlquilerItemDTO(2, _material2Nombre, _material2Tipo, _material2Deporte, 1, 4.00m, "Clase de tenis") }; //El material 2 existe, el material 3 no existe
+                new AlquilerItemDTO(2, _material2Nombre, _material2Tipo, _material2Deporte, 1, 4.00m, "Clase de tenis") };
 
             var alquilerApplicationUser = new AlquilerForCreateDTO("nadie@uclm.es",
                 new DateTime(2026, 11, 12), MetodoPago.Tarjeta, alquilerItems); //El usuario no existe, el material 2 sí existe
 
             var alquilerMaterialNoExiste = new AlquilerForCreateDTO(_userName,
                 new DateTime(2026, 11, 12), MetodoPago.Tarjeta,
-                new List<AlquilerItemDTO>() { new AlquilerItemDTO(3, "Material inexistente", "Balón", "Fútbol", 1, 1.00m) }); //El usuario existe, el material 3 no existe
+                new List<AlquilerItemDTO>() { new AlquilerItemDTO(4, "Material inexistente", "Balón", "Fútbol", 1, 1.00m) }); //El usuario existe, el material 3 no existe
+            
+            var alquilerNombreMaterialGrande = new AlquilerForCreateDTO(_userName, new DateTime(2026, 11, 12), MetodoPago.Tarjeta, alquilerItems2);
+              
 
             var allTests = new List<object[]>
             {
                 new object[] { alquilerApplicationUser, "Error! El usuario no está registrado", }, 
                 new object[] { alquilerMaterialNoExiste, "Error! El material 'Material inexistente' no existe", },
+                new object[] { alquilerNombreMaterialGrande, "Error: la longitud del nombre del material seleccionado no está soportada en el sistema"}
             };
 
             return allTests;
