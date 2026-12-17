@@ -87,6 +87,10 @@ namespace AppForSEII.API.Controllers
                 {
                     ModelState.AddModelError("MaterialesAlquilados", $"Error! El material '{i.NombreMaterial}' no existe");
                 }
+                else if (material.NombreMaterial.Length>150)
+                {
+                    ModelState.AddModelError("MaterialesAlquilados", $"Error: la longitud del nombre del material seleccionado no está soportada en el sistema");
+                }
                 else
                 {
                     alquiler.MaterialesAlquilados.Add(

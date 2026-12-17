@@ -148,7 +148,8 @@ namespace AppForSEII.API.Data {
                 dbContext.Materiales.AddRange(
                     new Material(0, "Balón de fútbol reglamentario", 3.50m, 10, balon, futbol, new List<MaterialAlquilado>()),
                     new Material(0, "Balón de baloncesto", 2.50m, 8, balon, baloncesto, new List<MaterialAlquilado>()),
-                    new Material(0, "Raqueta de tenis", 4.00m, 5, raqueta, tenis, new List<MaterialAlquilado>())
+                    new Material(0, "Raqueta de tenis", 4.00m, 5, raqueta, tenis, new List<MaterialAlquilado>()),
+                    new Material(0, "sdbsndbsndbnsdbnsadbnsabdnsbdnsbdnsbdnmsbdnsbdnbsd", 4.00m, 6, raqueta, tenis, new List<MaterialAlquilado>())
                 );
                 dbContext.SaveChanges();
             }}
