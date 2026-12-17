@@ -307,5 +307,34 @@ namespace AppForSEII.UIT.AlquilerMaterial {
             //Assert
             Assert.Equal("No hay materiales disponibles.", listMateriales_PO.GetMensajeNoMateriales());
         }
+
+        [Fact]
+        public void UC2_BF_AF1_AF1_AF3_ExamenSprint3()
+        {
+            InitialStepsForAlquilarMaterial();
+            listMateriales_PO.FiltrarMateriales("Raqueta","");
+            listMateriales_PO.AñadirMaterial(idRaqueta);
+            listMateriales_PO.FiltrarMateriales("","3");
+            listMateriales_PO.AñadirMaterial(idBaloncesto);
+            listMateriales_PO.RealizarAlquiler();
+
+            crearAlquiler_PO.QuitarMaterial(idRaqueta);
+            crearAlquiler_PO.SetFecha(DateTime.Now);
+            crearAlquiler_PO.SetMetodoPago("Bizum");
+            crearAlquiler_PO.FinalizarAlquiler();
+            crearAlquiler_PO.ConfirmarAlquiler();
+
+            Assert.Equal("Elena", detalleAlquiler_PO.GetNombre());
+            Assert.Equal("Navarro Martínez", detalleAlquiler_PO.GetApellidos());
+            Assert.Equal("12345678A", detalleAlquiler_PO.GetDni());
+            Assert.Equal(DateTime.Now.ToString("dd/MM/yyyy"), detalleAlquiler_PO.GetFecha());
+            Assert.Equal("Bizum", detalleAlquiler_PO.GetMetodoPago());
+            Assert.Contains("2,50 €", detalleAlquiler_PO.GetPrecioTotal());
+            Assert.True(detalleAlquiler_PO.CheckMaterialesAlquilados(new List<string[]> {
+                        new[] { "Balón de baloncesto", "Balón", "Baloncesto", "1", "2,50 €" } }));
+
+            
+
+        }
     }
 }
